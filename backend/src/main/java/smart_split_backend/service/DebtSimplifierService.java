@@ -1,7 +1,7 @@
 package smart_split_backend.service;
 
 import org.springframework.stereotype.Service;
-import smart_split_backend.service.dto.SettlementSuggestion;
+import smart_split_backend.dto.SettlementSuggestion;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

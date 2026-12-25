@@ -19,7 +19,7 @@ public class Expense {
     private Group group;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "paid_by", nullable = false)
+    @JoinColumn(name = "paid_by_user_id", nullable = false)
     private User paidBy;
 
     @Column(nullable = false)

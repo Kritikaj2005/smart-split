@@ -1,4 +1,4 @@
-package smart_split_backend.service.dto;
+package smart_split_backend.dto;
 
 import java.math.BigDecimal;
 
