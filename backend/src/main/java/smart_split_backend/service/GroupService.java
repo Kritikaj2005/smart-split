@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smart_split_backend.dto.CreateGroupRequest;
+import smart_split_backend.dto.GroupResponse;
 import smart_split_backend.entity.Group;
 import smart_split_backend.entity.GroupMember;
 import smart_split_backend.entity.User;
@@ -22,9 +23,9 @@ public class GroupService {
     private final UserRepository userRepository;
 
     @Transactional
-    public Group createGroup(CreateGroupRequest request) {
+    public GroupResponse createGroup(CreateGroupRequest request) {
         User creator = userRepository.findById(request.createdByUserId())
-            .orElseThrow(() -> new IllegalArgumentException("Creator not found: " + request.createdByUserId()));
+            .orElseThrow(() -> new IllegalArgumentException("User not found: " + request.createdByUserId()));
 
         Group group = groupRepository.save(
             Group.builder()
@@ -33,35 +34,44 @@ public class GroupService {
                 .build()
         );
 
-        // Add creator and all requested members
-        List<Long> memberIds = request.memberUserIds() != null ? request.memberUserIds() : List.of();
-        if (!memberIds.contains(creator.getId())) {
-            addMember(group, creator);
-        }
-        for (Long userId : memberIds) {
-            User member = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
-            addMember(group, member);
-        }
-
-        return group;
-    }
-
-    public List<Group> getAllGroups() {
-        return groupRepository.findAll();
-    }
-
-    public Group getGroup(Long groupId) {
-        return groupRepository.findById(groupId)
-            .orElseThrow(() -> new IllegalArgumentException("Group not found: " + groupId));
-    }
-
-    private void addMember(Group group, User user) {
+        // Creator ko member add karo
         groupMemberRepository.save(
             GroupMember.builder()
                 .group(group)
-                .user(user)
+                .user(creator)
                 .build()
         );
+
+        // Baaki members add karo (duplicate skip karke)
+        if (request.memberUserIds() != null) {
+            for (Long memberId : request.memberUserIds()) {
+                if (!memberId.equals(creator.getId())) {
+                    User member = userRepository.findById(memberId)
+                        .orElseThrow(() -> new IllegalArgumentException("User not found: " + memberId));
+                    groupMemberRepository.save(
+                        GroupMember.builder()
+                            .group(group)
+                            .user(member)
+                            .build()
+                    );
+                }
+            }
+        }
+
+        return GroupResponse.from(group);
+    }
+
+    @Transactional(readOnly = true)
+    public GroupResponse getGroup(Long groupId) {
+        Group group = groupRepository.findById(groupId)
+            .orElseThrow(() -> new IllegalArgumentException("Group not found: " + groupId));
+        return GroupResponse.from(group);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupResponse> getAllGroups() {
+        return groupRepository.findAll().stream()
+            .map(GroupResponse::from)
+            .toList();
     }
 }

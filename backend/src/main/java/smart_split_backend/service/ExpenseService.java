@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smart_split_backend.dto.CreateExpenseRequest;
+import smart_split_backend.dto.CreateExpenseResponse;
 import smart_split_backend.dto.GroupBalanceResponse;
 import smart_split_backend.entity.*;
 import smart_split_backend.repository.*;
@@ -26,7 +27,7 @@ public class ExpenseService {
     private final DebtSimplifierService debtSimplifierService;
 
     @Transactional
-    public Expense addExpense(Long groupId, CreateExpenseRequest request) {
+    public CreateExpenseResponse addExpense(Long groupId, CreateExpenseRequest request) {
         Group group = groupRepository.findById(groupId)
             .orElseThrow(() -> new IllegalArgumentException("Group not found: " + groupId));
         User paidBy = userRepository.findById(request.paidByUserId())
@@ -45,8 +46,10 @@ public class ExpenseService {
                 .paidBy(paidBy)
                 .description(request.description())
                 .amount(request.amount())
+                .baseCurrencyAmount(request.amount()) 
                 .build()
         );
+       
 
         for (Map.Entry<Long, BigDecimal> entry : request.splits().entrySet()) {
             User member = userRepository.findById(entry.getKey())
@@ -60,11 +63,14 @@ public class ExpenseService {
             );
         }
 
-        return expense;
-    }
+        return CreateExpenseResponse.from(expense);   
+     }
 
-    public List<Expense> getGroupExpenses(Long groupId) {
-        return expenseRepository.findByGroupId(groupId);
+    @Transactional(readOnly = true)
+    public List<CreateExpenseResponse> getGroupExpenses(Long groupId) {
+       return expenseRepository.findByGroupId(groupId).stream()
+        .map(CreateExpenseResponse::from)
+        .toList();
     }
 
     @Transactional(readOnly = true)

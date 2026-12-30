@@ -7,5 +7,5 @@ public record CreateExpenseRequest(
     Long paidByUserId,
     String description,
     BigDecimal amount,
-    Map<Long, BigDecimal> splits // userId -> amountOwed
+    Map<Long, BigDecimal> splits
 ) {}

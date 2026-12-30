@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import smart_split_backend.dto.CreateExpenseRequest;
+import smart_split_backend.dto.CreateExpenseResponse;
 import smart_split_backend.dto.GroupBalanceResponse;
-import smart_split_backend.entity.Expense;
 import smart_split_backend.service.ExpenseService;
 
 import java.util.List;
@@ -19,7 +19,7 @@ public class ExpenseController {
 
     @PostMapping("/expenses")
     @ResponseStatus(HttpStatus.CREATED)
-    public Expense addExpense(
+    public CreateExpenseResponse addExpense(
         @PathVariable Long groupId,
         @RequestBody CreateExpenseRequest request
     ) {
@@ -27,7 +27,7 @@ public class ExpenseController {
     }
 
     @GetMapping("/expenses")
-    public List<Expense> getGroupExpenses(@PathVariable Long groupId) {
+    public List<CreateExpenseResponse> getGroupExpenses(@PathVariable Long groupId) {
         return expenseService.getGroupExpenses(groupId);
     }
 
