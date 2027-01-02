@@ -6,9 +6,9 @@ import org.springframework.transaction.annotation.Transactional;
 import smart_split_backend.dto.CreateExpenseRequest;
 import smart_split_backend.dto.CreateExpenseResponse;
 import smart_split_backend.dto.GroupBalanceResponse;
+import smart_split_backend.dto.SettlementSuggestion;
 import smart_split_backend.entity.*;
 import smart_split_backend.repository.*;
-import smart_split_backend.dto.SettlementSuggestion;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -46,10 +46,9 @@ public class ExpenseService {
                 .paidBy(paidBy)
                 .description(request.description())
                 .amount(request.amount())
-                .baseCurrencyAmount(request.amount()) 
+                .baseCurrencyAmount(request.amount())
                 .build()
         );
-       
 
         for (Map.Entry<Long, BigDecimal> entry : request.splits().entrySet()) {
             User member = userRepository.findById(entry.getKey())
@@ -63,14 +62,14 @@ public class ExpenseService {
             );
         }
 
-        return CreateExpenseResponse.from(expense);   
-     }
+        return CreateExpenseResponse.from(expense);
+    }
 
     @Transactional(readOnly = true)
     public List<CreateExpenseResponse> getGroupExpenses(Long groupId) {
-       return expenseRepository.findByGroupId(groupId).stream()
-        .map(CreateExpenseResponse::from)
-        .toList();
+        return expenseRepository.findByGroupId(groupId).stream()
+            .map(CreateExpenseResponse::from)
+            .toList();
     }
 
     @Transactional(readOnly = true)
@@ -94,5 +93,29 @@ public class ExpenseService {
 
         List<SettlementSuggestion> suggestions = debtSimplifierService.simplify(netBalances);
         return new GroupBalanceResponse(groupId, netBalances, suggestions);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SettlementSuggestion> getGroupSettlements(Long groupId) {
+        return getGroupBalances(groupId).suggestedSettlements();
+    }
+
+    @Transactional
+    public void recordSettlement(Long groupId, SettlementSuggestion request) {
+        Group group = groupRepository.findById(groupId)
+            .orElseThrow(() -> new IllegalArgumentException("Group not found: " + groupId));
+        User fromUser = userRepository.findById(request.fromUserId())
+            .orElseThrow(() -> new IllegalArgumentException("User not found: " + request.fromUserId()));
+        User toUser = userRepository.findById(request.toUserId())
+            .orElseThrow(() -> new IllegalArgumentException("User not found: " + request.toUserId()));
+
+        settlementRepository.save(
+            Settlement.builder()
+                .group(group)
+                .fromUser(fromUser)
+                .toUser(toUser)
+                .amount(request.amount())
+                .build()
+        );
     }
 }

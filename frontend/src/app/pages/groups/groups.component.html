@@ -1,0 +1,127 @@
+<div class="container">
+  <header class="header">
+    <h1>Smart Split</h1>
+    <p>Add people by name, create groups, and track shared expenses effortlessly.</p>
+  </header>
+
+  @if (error) {
+    <div class="alert error">{{ error }}</div>
+  }
+  @if (success) {
+    <div class="alert success">{{ success }}</div>
+  }
+
+  <!-- 1. Add People -->
+  <section class="card">
+    <h2>1. Add a Person</h2>
+    <form (ngSubmit)="addUser()" class="form-grid">
+      <label>
+        Full Name
+        <input
+          type="text"
+          [(ngModel)]="newUserName"
+          name="newUserName"
+          placeholder="e.g., Kritika Jain"
+          required
+        />
+      </label>
+
+      <label>
+        Email
+        <input
+          type="email"
+          [(ngModel)]="newUserEmail"
+          name="newUserEmail"
+          placeholder="e.g., kriti@example.com"
+          required
+        />
+      </label>
+
+      <button type="submit" [disabled]="addingUser || !newUserName.trim() || !newUserEmail.trim()">
+        {{ addingUser ? 'Adding...' : 'Add Person' }}
+      </button>
+    </form>
+
+    @if (users.length > 0) {
+      <div class="chips">
+        @for (u of users; track u.id) {
+          <span class="chip">{{ u.name }} <small>({{ u.email }})</small></span>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- 2. Create Group -->
+  <section class="card">
+    <h2>2. Create a New Group</h2>
+    @if (users.length === 0) {
+      <p class="muted">Add at least one person above before creating a group.</p>
+    } @else {
+      <form (ngSubmit)="createGroup()" class="group-form">
+        <div class="form-grid">
+          <label>
+            Group Name
+            <input
+              type="text"
+              [(ngModel)]="newGroupName"
+              name="newGroupName"
+              placeholder="e.g., Manali Trip"
+              required
+            />
+          </label>
+
+          <label>
+            Created By
+            <select [(ngModel)]="createdByUserId" name="createdByUserId" required>
+              @for (u of users; track u.id) {
+                <option [ngValue]="u.id">{{ u.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="members-picker">
+          <span class="label-title">Select Group Members</span>
+          <div class="checkbox-grid">
+            @for (u of users; track u.id) {
+              <label class="checkbox-item">
+                <input
+                  type="checkbox"
+                  [checked]="selectedMemberIds.has(u.id) || u.id === createdByUserId"
+                  [disabled]="u.id === createdByUserId"
+                  (change)="toggleMember(u.id, $any($event.target).checked)"
+                />
+                <span>{{ u.name }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <button type="submit" [disabled]="creatingGroup || !newGroupName.trim()">
+          {{ creatingGroup ? 'Creating...' : 'Create Group' }}
+        </button>
+      </form>
+    }
+  </section>
+
+  <!-- 3. Groups List -->
+  <section class="groups-section">
+    <h2>Your Groups</h2>
+
+    @if (loading) {
+      <p class="muted">Loading groups...</p>
+    } @else if (groups.length === 0) {
+      <p class="muted">No groups yet. Create one above to get started.</p>
+    } @else {
+      <div class="groups-grid">
+        @for (group of groups; track group.id) {
+          <a class="group-card" [routerLink]="['/groups', group.id]">
+            <h3>{{ group.name }}</h3>
+            <p class="muted">Created by {{ group.createdByName }}</p>
+            <span class="meta">View expenses →</span>
+          </a>
+        }
+      </div>
+    }
+  </section>
+</div>

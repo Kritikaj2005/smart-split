@@ -1,0 +1,161 @@
+<div class="container">
+  <a routerLink="/groups" class="back-link">← Back to Groups</a>
+
+  <header class="header">
+    <h1>{{ group?.name || 'Group Details' }}</h1>
+    @if (group?.createdByName) {
+      <p class="muted">Created by {{ group?.createdByName }}</p>
+    }
+  </header>
+
+  @if (error) {
+    <div class="alert error">{{ error }}</div>
+  }
+  @if (success) {
+    <div class="alert success">{{ success }}</div>
+  }
+
+  <!-- 1. Add Expense -->
+  <section class="card">
+    <h2>Add Expense (Split Equally)</h2>
+    <form (ngSubmit)="addExpense()" class="form-grid">
+      <label>
+        Description
+        <input
+          type="text"
+          [(ngModel)]="description"
+          name="description"
+          placeholder="e.g., Dinner at cafe"
+          required
+        />
+      </label>
+
+      <label>
+        Amount (₹)
+        <input
+          type="number"
+          step="0.01"
+          min="0.01"
+          [(ngModel)]="totalAmount"
+          name="totalAmount"
+          placeholder="e.g., 1200"
+          required
+        />
+      </label>
+
+      <label>
+        Paid By
+        <select [(ngModel)]="paidByUserId" name="paidByUserId" required>
+          @for (u of users; track u.id) {
+            <option [ngValue]="u.id">{{ u.name }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="split-picker">
+        <span class="label-title">Split Between</span>
+        <div class="checkbox-grid">
+          @for (u of users; track u.id) {
+            <label class="checkbox-item">
+              <input
+                type="checkbox"
+                [checked]="selectedSplitUserIds.has(u.id)"
+                (change)="toggleSplitUser(u.id, $any($event.target).checked)"
+              />
+              <span>{{ u.name }}</span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="addingExpense || !description.trim() || !totalAmount || totalAmount <= 0"
+      >
+        {{ addingExpense ? 'Adding...' : 'Add Expense' }}
+      </button>
+    </form>
+  </section>
+
+  <!-- 2. Balances & Settlements -->
+ <!-- 2. Balances & Settlements -->
+  <div class="two-col">
+    <section class="card">
+      <h2>Net Balances</h2>
+      @if (balances.length === 0) {
+        <p class="muted">No balances yet. Add an expense to see who owes what.</p>
+      } @else {
+        <ul class="list">
+          @for (b of balances; track b.userId) {
+            <li class="list-item">
+              <span>
+                @if (b.netBalance > 0) {
+                  <strong>{{ b.userName || getUserName(b.userId) }}</strong> gets back
+                } @else if (b.netBalance < 0) {
+                  <strong>{{ b.userName || getUserName(b.userId) }}</strong> owes
+                } @else {
+                  <strong>{{ b.userName || getUserName(b.userId) }}</strong> is settled up
+                }
+              </span>
+              <strong [class.positive]="b.netBalance > 0" [class.negative]="b.netBalance < 0">
+                ₹{{ (b.netBalance < 0 ? -b.netBalance : b.netBalance) | number: '1.2-2' }}
+              </strong>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Suggested Settlements</h2>
+      @if (settlements.length === 0) {
+        <p class="muted">All settled up!</p>
+      } @else {
+        <ul class="list">
+          @for (s of settlements; track s.fromUserId + '-' + s.toUserId) {
+            <li class="list-item settlement-row">
+              <span>
+                <strong>{{ s.fromUserName || getUserName(s.fromUserId) }}</strong>
+                owes
+                <strong>{{ s.toUserName || getUserName(s.toUserId) }}</strong>
+              </span>
+              <div class="settlement-actions">
+                <strong class="amount">₹{{ s.amount | number: '1.2-2' }}</strong>
+                <button
+                  type="button"
+                  class="btn-settle"
+                  [disabled]="settlingKey === s.fromUserId + '-' + s.toUserId"
+                  (click)="markAsSettled(s)"
+                >
+                  {{ settlingKey === s.fromUserId + '-' + s.toUserId ? 'Settling...' : 'Mark as Settled' }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <!-- 3. Expenses History -->
+  <section class="card">
+    <h2>Expenses</h2>
+    @if (loading) {
+      <p class="muted">Loading expenses...</p>
+    } @else if (expenses.length === 0) {
+      <p class="muted">No expenses added yet.</p>
+    } @else {
+      <ul class="list">
+        @for (exp of expenses; track exp.id) {
+          <li class="list-item expense-row">
+            <div>
+              <strong>{{ exp.description }}</strong>
+              <p class="muted small">Paid by {{ exp.paidByName }}</p>
+            </div>
+            <strong class="amount">₹{{ exp.amount | number: '1.2-2' }}</strong>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

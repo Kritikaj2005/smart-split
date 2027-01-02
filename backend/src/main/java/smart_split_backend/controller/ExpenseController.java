@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import smart_split_backend.dto.CreateExpenseRequest;
 import smart_split_backend.dto.CreateExpenseResponse;
 import smart_split_backend.dto.GroupBalanceResponse;
+import smart_split_backend.dto.SettlementResponse;
 import smart_split_backend.service.ExpenseService;
 
 import java.util.List;
@@ -32,7 +33,14 @@ public class ExpenseController {
     }
 
     @GetMapping("/balances")
-    public GroupBalanceResponse getGroupBalances(@PathVariable Long groupId) {
+    public GroupBalanceResponse getBalances(@PathVariable Long groupId) {
         return expenseService.getGroupBalances(groupId);
+    }
+
+    @GetMapping("/settlements")
+    public List<SettlementResponse> getSettlements(@PathVariable Long groupId) {
+        return expenseService.getGroupSettlements(groupId).stream()
+            .map(s -> new SettlementResponse(s.fromUserId(), s.toUserId(), s.amount()))
+            .toList();
     }
 }
